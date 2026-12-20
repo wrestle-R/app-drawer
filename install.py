@@ -15,7 +15,8 @@ def install(folder, apply=False):
                           ("Cliphist", ("beginPicker", "closePicker"))):
         path = services / (name + ".qml")
         source = path.read_text() if path.is_file() else ""
-        if any(f"function {method}(" not in source for method in methods):
+        if (any(f"function {method}(" not in source for method in methods)
+                or (name == "LauncherSearch" and "workingDirectory" not in source)):
             raise ValueError("Run the matching dots-hyprland "
                              "dots/.config/hypr/custom/clipboard/customizations.py install first")
     changes = []

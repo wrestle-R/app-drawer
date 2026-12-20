@@ -15,13 +15,13 @@ class DrawerInstall(unittest.TestCase):
         self.root.mkdir(parents=True)
         (shell / "services").mkdir()
         self.launcher = shell / "services/LauncherSearch.qml"
-        self.launcher.write_text("function resultAt() {}\nfunction launchDesktopEntry() {}")
+        self.launcher.write_text("function resultAt() {}\nfunction launchDesktopEntry(entry) { return entry.workingDirectory }")
         (shell / "services/Cliphist.qml").write_text("function beginPicker() {}\nfunction closePicker() {}")
         for name in ("Overview.qml", "SearchBar.qml", "SearchWidget.qml"):
             (self.root / name).write_bytes((install.HERE / name).read_bytes())
 
     def test_missing_clipboard_layer_stops_before_writes(self):
-        for version in ("", "function resultAt() {}"):
+        for version in ("", "function resultAt() {}", "function resultAt() {}\nfunction launchDesktopEntry() {}"):
             self.launcher.write_text(version)
             with self.assertRaisesRegex(ValueError, "customizations.py install"):
                 install.install(self.root, True)

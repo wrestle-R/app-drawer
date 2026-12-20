@@ -11,6 +11,8 @@ python3 dots/.config/hypr/custom/clipboard/customizations.py check
 python3 dots/.config/hypr/custom/clipboard/customizations.py install
 ```
 
+Update the integration even if you already have the drawer. The shared launcher now passes the desktop entry’s `Path` to the terminal for both apps and actions. The installer checks for working directory support before writing files.
+
 Then run these commands from the app-drawer checkout.
 
 ```sh
