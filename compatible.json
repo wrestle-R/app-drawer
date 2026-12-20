@@ -1,0 +1,12 @@
+{
+  "AppDrawer.qml": [],
+  "SearchBar.qml": [
+    "9e63ad406e758b9253439ab158e58783b10ac38dad38a0b1a3347c4c4a215c92"
+  ],
+  "SearchWidget.qml": [
+    "2bc7749bb353e892075a1e79e8e5d4e1703bd006b38375c6d1630b8e6f506411"
+  ],
+  "Overview.qml": [
+    "5ceb508395bfe29944abe08be997885015d5d1950075d3f18fd6c04903b6a6b3"
+  ]
+}
