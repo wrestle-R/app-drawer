@@ -10,9 +10,22 @@ class DrawerInstall(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.root = Path(folder.name)
+        shell = Path(folder.name)
+        self.root = shell / "modules/ii/overview"
+        self.root.mkdir(parents=True)
+        (shell / "services").mkdir()
+        self.launcher = shell / "services/LauncherSearch.qml"
+        self.launcher.write_text("function resultAt() {}\nfunction launchDesktopEntry() {}")
+        (shell / "services/Cliphist.qml").write_text("function beginPicker() {}\nfunction closePicker() {}")
         for name in ("Overview.qml", "SearchBar.qml", "SearchWidget.qml"):
             (self.root / name).write_bytes((install.HERE / name).read_bytes())
+
+    def test_missing_clipboard_layer_stops_before_writes(self):
+        for version in ("", "function resultAt() {}"):
+            self.launcher.write_text(version)
+            with self.assertRaisesRegex(ValueError, "customizations.py install"):
+                install.install(self.root, True)
+            self.assertFalse((self.root / "AppDrawer.qml").exists())
 
     def test_preview_and_rerun(self):
         self.assertEqual(install.install(self.root), 1)

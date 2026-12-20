@@ -1,4 +1,4 @@
-"""Install into the matching dots-hyprland shell without replacing unrelated local edits."""
+"""Install after the matching dots-hyprland clipboard integration. See README.md."""
 from pathlib import Path
 import argparse
 import hashlib
@@ -10,6 +10,14 @@ HERE = Path(__file__).resolve().parent
 
 
 def install(folder, apply=False):
+    services = folder.parent.parent.parent / "services"
+    for name, methods in (("LauncherSearch", ("resultAt", "launchDesktopEntry")),
+                          ("Cliphist", ("beginPicker", "closePicker"))):
+        path = services / (name + ".qml")
+        source = path.read_text() if path.is_file() else ""
+        if any(f"function {method}(" not in source for method in methods):
+            raise ValueError("Run the matching dots-hyprland "
+                             "dots/.config/hypr/custom/clipboard/customizations.py install first")
     changes = []
     checks = json.loads((HERE / "compatible.json").read_text())
     for name, known in checks.items():
@@ -49,4 +57,7 @@ if __name__ == "__main__":
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--folder", type=Path, default=Path.home() / ".config/quickshell/ii/modules/ii/overview")
     args = parser.parse_args()
-    print(install(args.folder, args.apply), "files changed" if args.apply else "files would change")
+    try:
+        print(install(args.folder.resolve(), args.apply), "files changed" if args.apply else "files would change")
+    except (ValueError, OSError) as error:
+        parser.error(str(error))

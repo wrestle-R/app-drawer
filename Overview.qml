@@ -14,20 +14,7 @@ import Quickshell.Hyprland
 Scope {
     id: overviewScope
     property bool dontAutoCancelSearch: false
-    property bool clipboardOpenPending: false
-    property bool pasteTargetReady: false
-
-    Connections {
-        target: Cliphist
-        function onPasteTargetCaptured() {
-            if (!overviewScope.clipboardOpenPending) return;
-            overviewScope.clipboardOpenPending = false;
-            overviewScope.pasteTargetReady = true;
-            overviewScope.dontAutoCancelSearch = true;
-            panelWindow.setSearchingText(Config.options.search.prefix.clipboard);
-            GlobalStates.overviewOpen = true;
-        }
-    }
+    Component.onDestruction: Cliphist.closePicker(overviewScope)
 
     PanelWindow {
         id: panelWindow
@@ -58,12 +45,10 @@ Scope {
                 if (!GlobalStates.overviewOpen) {
                     searchWidget.disableExpandAnimation();
                     overviewScope.dontAutoCancelSearch = false;
-                    overviewScope.clipboardOpenPending = false;
+                    Cliphist.closePicker(overviewScope);
                     GlobalFocusGrab.dismiss();
                 } else {
-                    if (!overviewScope.pasteTargetReady)
-                        Cliphist.capturePasteTarget();
-                    overviewScope.pasteTargetReady = false;
+                    Cliphist.beginPicker(overviewScope);
                     if (!overviewScope.dontAutoCancelSearch) {
                         searchWidget.cancelSearch();
                     }
@@ -122,20 +107,23 @@ Scope {
 
     function toggleClipboard() {
         GlobalStates.superReleaseMightTrigger = false;
-        if (overviewScope.clipboardOpenPending) {
-            overviewScope.clipboardOpenPending = false;
-            return;
+        const prefix = Config.options.search.prefix.clipboard;
+        if (GlobalStates.overviewOpen) {
+            if (panelWindow.searchingText.startsWith(prefix)) GlobalStates.overviewOpen = false;
+            else panelWindow.setSearchingText(prefix);
+        } else if (Cliphist.picker?.owner === overviewScope) {
+            Cliphist.closePicker(overviewScope);
+        } else {
+            Cliphist.beginPicker(overviewScope, () => {
+                overviewScope.dontAutoCancelSearch = true;
+                panelWindow.setSearchingText(prefix);
+                GlobalStates.overviewOpen = true;
+            });
         }
-        if (GlobalStates.overviewOpen && panelWindow.searchingText.startsWith(Config.options.search.prefix.clipboard)) {
-            GlobalStates.overviewOpen = false;
-            return;
-        }
-        overviewScope.clipboardOpenPending = true;
-        Cliphist.capturePasteTarget();
     }
 
     function toggleEmojis() {
-        overviewScope.clipboardOpenPending = false;
+        if (!GlobalStates.overviewOpen) Cliphist.closePicker(overviewScope);
         if (GlobalStates.overviewOpen && panelWindow.searchingText.startsWith(Config.options.search.prefix.emojis)) {
             GlobalStates.overviewOpen = false;
             return;
@@ -149,18 +137,18 @@ Scope {
         target: "search"
 
         function toggle() {
-            overviewScope.clipboardOpenPending = false;
+            if (!GlobalStates.overviewOpen) Cliphist.closePicker(overviewScope);
             GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
         }
         function workspacesToggle() {
             GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
         }
         function close() {
-            overviewScope.clipboardOpenPending = false;
+            if (!GlobalStates.overviewOpen) Cliphist.closePicker(overviewScope);
             GlobalStates.overviewOpen = false;
         }
         function open() {
-            overviewScope.clipboardOpenPending = false;
+            if (!GlobalStates.overviewOpen) Cliphist.closePicker(overviewScope);
             GlobalStates.overviewOpen = true;
         }
         function toggleReleaseInterrupt() {
@@ -184,6 +172,7 @@ Scope {
         description: "Closes overview on press"
 
         onPressed: {
+            Cliphist.closePicker(overviewScope);
             GlobalStates.overviewOpen = false;
         }
     }
