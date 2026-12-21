@@ -17,7 +17,7 @@ Item { // Wrapper
     id: root
 
     readonly property string xdgConfigHome: Directories.config
-    readonly property int typingDebounceInterval: 200
+    readonly property int typingDebounceInterval: 100
     readonly property int typingResultLimit: 15 // Should be enough to cover the whole view
 
     property string searchingText: LauncherSearch.query
@@ -275,6 +275,11 @@ Item { // Wrapper
 
             SearchBar {
                 id: searchBar
+                transform: Scale {
+                    origin.x: searchBar.width / 2
+                    xScale: root.clipboardMode && GlobalStates.overviewOpen ? 1 : 0.98
+                    Behavior on xScale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                }
                 onActivateSelection: root.activateCurrentResult()
                 onClearHistoryRequested: {
                     if (!Cliphist.clearingHistory && Cliphist.entries.length > 0)
@@ -325,6 +330,9 @@ Item { // Wrapper
 
             ListView { // App results
                 id: appResults
+                opacity: root.clipboardMode && !GlobalStates.overviewOpen ? 0 : 1
+                onVisibleChanged: if (visible && root.clipboardMode) reveal.restart()
+                NumberAnimation { id: reveal; target: appResults; property: "opacity"; from: 0.5; to: 1; duration: 120 }
                 visible: root.showResults
                 Layout.fillWidth: true
                 implicitHeight: Math.min(600, Screen.height - 190, appResults.contentHeight + topMargin + bottomMargin)
