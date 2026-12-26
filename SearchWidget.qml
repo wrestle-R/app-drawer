@@ -304,9 +304,21 @@ Item { // Wrapper
                 id: apps
                 Layout.fillWidth: true
                 Layout.margins: 8
-                // Keep only the quick row around between visits. The drawer
-                // collapses on hide, releasing the expanded grid delegates.
+                // Keep frequent visits fast, release the delegates on a long break.
+                active: true
                 asynchronous: !visible
+                onVisibleChanged: {
+                    if (visible) {
+                        expireDrawer.stop();
+                        active = true;
+                    } else expireDrawer.restart();
+                }
+                Timer {
+                    id: expireDrawer
+                    interval: 60000
+                    running: !apps.visible
+                    onTriggered: if (!apps.visible) apps.active = false
+                }
                 visible: GlobalStates.overviewOpen && !root.showResults
                 sourceComponent: AppDrawer { onReturnToSearch: root.focusSearchInput() }
             }
