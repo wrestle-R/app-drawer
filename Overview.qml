@@ -44,6 +44,7 @@ Scope {
             function onOverviewOpenChanged() {
                 if (!GlobalStates.overviewOpen) {
                     searchWidget.disableExpandAnimation();
+                    if (panelWindow.searchingText) searchWidget.setSearchingText("");
                     overviewScope.dontAutoCancelSearch = false;
                     Cliphist.closePicker(overviewScope);
                     GlobalFocusGrab.dismiss();
