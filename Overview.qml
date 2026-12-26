@@ -97,7 +97,23 @@ Scope {
             Loader {
                 id: overviewLoader
                 anchors.horizontalCenter: parent.horizontalCenter
-                active: GlobalStates.overviewOpen && !searchWidget.browsingApps && panelWindow.searchingText === "" && (Config?.options.overview.enable ?? true)
+                // Map the search field first. Build the grid as a unit on the
+                // next frame so its nested positioners never see partial rows.
+                readonly property bool requested: GlobalStates.overviewOpen && !searchWidget.browsingApps
+                    && panelWindow.searchingText === "" && (Config?.options.overview.enable ?? true)
+                active: false
+                onRequestedChanged: {
+                    if (requested) showGrid.restart();
+                    else {
+                        showGrid.stop();
+                        active = false;
+                    }
+                }
+                Timer {
+                    id: showGrid
+                    interval: 16
+                    onTriggered: overviewLoader.active = overviewLoader.requested
+                }
                 sourceComponent: OverviewWidget {
                     screen: panelWindow.screen
                 }
@@ -164,6 +180,7 @@ Scope {
         description: "Toggles search on press"
 
         onPressed: {
+            if (!GlobalStates.overviewOpen) Cliphist.closePicker(overviewScope);
             GlobalStates.overviewOpen = !GlobalStates.overviewOpen;
         }
     }

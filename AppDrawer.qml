@@ -11,12 +11,15 @@ ColumnLayout {
     id: drawer
     spacing: 6
     transformOrigin: Item.Top
-    Component.onCompleted: reveal.start()
-    onExpandedChanged: reveal.restart()
+    onVisibleChanged: {
+        if (visible) reveal.restart();
+        else expanded = false;
+    }
+    onExpandedChanged: if (visible) reveal.restart()
     ParallelAnimation {
         id: reveal
-        NumberAnimation { target: drawer; property: "scale"; from: 0.97; to: 1; duration: 150; easing.type: Easing.OutCubic }
-        NumberAnimation { target: grid; property: "opacity"; from: 0.45; to: 1; duration: 135 }
+        NumberAnimation { target: drawer; property: "scale"; from: 0.97; to: 1; duration: 95; easing.type: Easing.OutCubic }
+        NumberAnimation { target: grid; property: "opacity"; from: 0.45; to: 1; duration: 85 }
     }
     signal returnToSearch()
     property bool expanded: false
@@ -24,7 +27,7 @@ ColumnLayout {
     readonly property var quickApps: {
         const preferred = [...Config.options.dock.pinnedApps, "zen", "t3code",
             "com.microsoft.VSCode", "io.github.wrestleR.SpotifyTui", "local.hyprland.camera"];
-        const installed = new Map(AppSearch.list.map(app => [app.id, app]));
+        const installed = AppSearch.byId ?? new Map(AppSearch.list.map(app => [app.id, app]));
         return [...new Set(preferred)].map(id => installed.get(id)).filter(Boolean).slice(0, columns);
     }
     function focusGrid() {

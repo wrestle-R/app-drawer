@@ -23,6 +23,8 @@ Item { // Wrapper
     property string searchingText: LauncherSearch.query
     property bool showResults: searchingText != ""
     readonly property bool clipboardMode: searchingText.startsWith(Config.options.search.prefix.clipboard)
+    readonly property bool indexedResults: clipboardMode ||
+        searchingText.startsWith(Config.options.search.prefix.emojis)
     property bool clipboardEnterArmed: false
     readonly property bool browsingApps: apps.item?.expanded ?? false
 
@@ -302,8 +304,10 @@ Item { // Wrapper
                 id: apps
                 Layout.fillWidth: true
                 Layout.margins: 8
-                visible: active
-                active: GlobalStates.overviewOpen && !root.showResults
+                // Keep only the quick row around between visits. The drawer
+                // collapses on hide, releasing the expanded grid delegates.
+                asynchronous: !visible
+                visible: GlobalStates.overviewOpen && !root.showResults
                 sourceComponent: AppDrawer { onReturnToSearch: root.focusSearchInput() }
             }
 
@@ -368,19 +372,20 @@ Item { // Wrapper
                     target: LauncherSearch
                     function onResultsChanged() {
                         debounceTimer.stop();
-                        if (LauncherSearch.query.startsWith(Config.options.search.prefix.clipboard)) {
+                        const prefix = Config.options.search.prefix;
+                        if (LauncherSearch.query.startsWith(prefix.clipboard) || LauncherSearch.query.startsWith(prefix.emojis)) {
                             resultModel.values = [];
                             root.focusFirstItem();
                             return;
                         }
                         resultModel.values = LauncherSearch.results.slice(0, root.typingResultLimit);
                         root.focusFirstItem();
-                        debounceTimer.restart();
+                        if (LauncherSearch.results.length > root.typingResultLimit) debounceTimer.restart();
                     }
                 }
 
                 // Keep JS callbacks intact and let ListView instantiate only visible rows.
-                model: root.clipboardMode ? LauncherSearch.results.length : resultModel
+                model: root.indexedResults ? LauncherSearch.results.length : resultModel
                 ScriptModel {
                     id: resultModel
                     objectProp: "key"
@@ -393,7 +398,7 @@ Item { // Wrapper
                     required property var modelData
                     anchors.left: parent?.left
                     anchors.right: parent?.right
-                    entry: root.clipboardMode ? LauncherSearch.resultAt(LauncherSearch.results, index) : modelData
+                    entry: root.indexedResults ? LauncherSearch.resultAt(LauncherSearch.results, index) : modelData
                     query: StringUtils.cleanOnePrefix(root.searchingText, [Config.options.search.prefix.action, Config.options.search.prefix.app, Config.options.search.prefix.clipboard, Config.options.search.prefix.emojis, Config.options.search.prefix.math, Config.options.search.prefix.shellCommand, Config.options.search.prefix.webSearch])
 
                     Keys.onReleased: event => root.handleClipboardKeyRelease(event)
