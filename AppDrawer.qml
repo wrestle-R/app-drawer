@@ -28,7 +28,13 @@ ColumnLayout {
         const preferred = [...Config.options.dock.pinnedApps, "zen", "t3code",
             "com.microsoft.VSCode", "io.github.wrestleR.SpotifyTui", "local.hyprland.camera"];
         const installed = AppSearch.byId ?? new Map(AppSearch.list.map(app => [app.id, app]));
-        return [...new Set(preferred)].map(id => installed.get(id)).filter(Boolean).slice(0, columns);
+        const row = [];
+        for (const id of new Set(preferred)) {
+            const app = installed.get(id);
+            if (app) row.push(app);
+            if (row.length === columns) break;
+        }
+        return row;
     }
     function focusGrid() {
         if (!grid.count) return;
