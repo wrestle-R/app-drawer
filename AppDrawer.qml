@@ -119,6 +119,7 @@ ColumnLayout {
                     Image {
                         id: appIcon
                         anchors.fill: parent
+                        asynchronous: drawer.expanded
                         sourceSize: Qt.size(42, 42)
                         fillMode: Image.PreserveAspectFit
                         readonly property string icon: tile.modelData.icon?.trim() ?? ""
