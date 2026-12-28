@@ -15,7 +15,14 @@ ColumnLayout {
         if (visible) reveal.restart();
         else expanded = false;
     }
-    onExpandedChanged: if (visible) reveal.restart()
+    onExpandedChanged: {
+        if (expanded) catalogRequested = true;
+        if (visible) reveal.restart();
+    }
+    // The retained drawer can reopen many times before its loader expires.
+    property bool catalogRequested: false
+    readonly property var catalog: catalogRequested
+        ? Array.from(AppSearch.list).sort((a, b) => a.name.localeCompare(b.name)) : []
     ParallelAnimation {
         id: reveal
         NumberAnimation { target: drawer; property: "scale"; from: 0.97; to: 1; duration: 95; easing.type: Easing.OutCubic }
@@ -89,7 +96,7 @@ ColumnLayout {
         cellHeight: 86
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        model: drawer.expanded ? Array.from(AppSearch.list).sort((a,b) => a.name.localeCompare(b.name)) : drawer.quickApps
+        model: drawer.expanded ? drawer.catalog : drawer.quickApps
         Keys.onUpPressed: {
             if (currentIndex < drawer.columns) drawer.returnToSearch();
             else moveCurrentIndexUp();

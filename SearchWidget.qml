@@ -21,6 +21,10 @@ Item { // Wrapper
     readonly property int typingResultLimit: 15 // Should be enough to cover the whole view
 
     property string searchingText: LauncherSearch.query
+    readonly property string cleanedQuery: {
+        const p = Config.options.search.prefix;
+        return StringUtils.cleanOnePrefix(searchingText, [p.action, p.app, p.clipboard, p.emojis, p.math, p.shellCommand, p.webSearch]);
+    }
     property bool showResults: searchingText != ""
     readonly property bool clipboardMode: searchingText.startsWith(Config.options.search.prefix.clipboard)
     readonly property bool indexedResults: clipboardMode ||
@@ -410,8 +414,9 @@ Item { // Wrapper
                     required property var modelData
                     anchors.left: parent?.left
                     anchors.right: parent?.right
-                    entry: root.indexedResults ? LauncherSearch.resultAt(LauncherSearch.results, index) : modelData
-                    query: StringUtils.cleanOnePrefix(root.searchingText, [Config.options.search.prefix.action, Config.options.search.prefix.app, Config.options.search.prefix.clipboard, Config.options.search.prefix.emojis, Config.options.search.prefix.math, Config.options.search.prefix.shellCommand, Config.options.search.prefix.webSearch])
+                    entry: root.indexedResults ? LauncherSearch.resultAt(LauncherSearch.results, index)
+                        : modelData instanceof DesktopEntry ? LauncherSearch.resultForApp(modelData) : modelData
+                    query: root.cleanedQuery
 
                     Keys.onReleased: event => root.handleClipboardKeyRelease(event)
 
